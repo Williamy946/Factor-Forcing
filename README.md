@@ -28,8 +28,9 @@ pip install -r requirements.txt
 pip install flash-attn --no-build-isolation
 ```
 
-Tested with PyTorch 2.5.1 + CUDA 12.1 and PyTorch 2.9.1 + CUDA 12.8. A 5-second clip fits
-in about 24 GB of VRAM.
+Tested with PyTorch 2.5.1 + CUDA 12.1 and PyTorch 2.9.1 + CUDA 12.8. Inference and all
+reported numbers were measured on a single 80 GB A800; we have not validated a smaller
+card, so treat 80 GB as the tested configuration.
 
 Every path the code uses comes from `paths.py`, which reads an environment variable and
 falls back to a folder inside the repository, so nothing needs editing. Weights go in
