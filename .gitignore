@@ -1,0 +1,34 @@
+# weights, data and run artefacts
+ckpts/
+data/
+cache/
+outputs/
+*.pt
+*.pth
+*.safetensors
+*.mp4
+*.png
+*.npz
+
+# keep the README figure and the bundled quickstart example
+!assets/*.png
+!assets/example/*
+
+# python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# logging / editors
+wandb/
+swanlog/
+runs/
+.cache/
+.DS_Store
+.idea/
+.vscode/
