@@ -1,7 +1,7 @@
 # Factor Forcing
 
 [![arXiv](https://img.shields.io/badge/arXiv-2612.10571-b31b1b.svg)](https://arxiv.org/abs/2612.10571)
-[![GitHub Stars](https://img.shields.io/github/stars/Williamy946/Factor-Forcing?style=social)](https://github.com/Williamy946/Factor-Forcing/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/Williamy946/Factor-Forcing?style=flat-square&logo=github&label=Stars&cacheSeconds=300)](https://github.com/Williamy946/Factor-Forcing/stargazers)
 
 **Paper: [Factor Forcing: Distillation Beyond Teacher Matching for Streaming Talking Avatars](https://arxiv.org/abs/2612.10571)**
 
@@ -174,3 +174,13 @@ is appreciated.
 
 Apache-2.0. The models build on Wan2.1 and Wan2.2 and inherit their licenses; please
 review them before commercial use.
+
+## Star History
+
+<a href="https://star-history.com/#Williamy946/Factor-Forcing&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Williamy946/Factor-Forcing&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Williamy946/Factor-Forcing&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Williamy946/Factor-Forcing&type=Date" width="600" />
+  </picture>
+</a>
