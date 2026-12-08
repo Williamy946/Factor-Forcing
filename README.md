@@ -41,13 +41,14 @@ falls back to a folder inside the repository, so nothing needs editing. Weights 
 
 Our checkpoints are released in one folder:
 **[Google Drive — Factor Forcing ckpt](https://drive.google.com/drive/folders/14bauxpR9ia0D-7-Xq9Dvb3HOsQEMFsf_)**
-(4 files, ~6.8 GB).
+(5 files, ~13 GB).
 
 | File | Size | Path | Description |
 |---|---|---|---|
-| `dmd_final.pt` | 1.1 GB | `ckpts/dmd_final.pt` | Final student after DMD (generator only) — default for inference |
-| `warmup_phaseB_step005000_final.pt` | 1.1 GB | `ckpts/warmup_phaseB_step005000_final.pt` | Stage-1 warmup student, the DMD initialisation |
-| `lfp_lip_sync.pt` | 1.2 GB | `ckpts/lfp_lip_sync.pt` | Lip-sync LFP |
+| `student_init.pt` | 6.0 GB | `ckpts/student_init.pt` | Base student: causal 1.3B backbone + audio path + LoRA, fp32 (1.60B). **Required** — every student checkpoint is a delta on top of it |
+| `dmd_final.pt` | 1.1 GB | `ckpts/dmd_final.pt` | Final student after DMD (audio adaptor + LoRA deltas) — default for inference |
+| `warmup_phaseB_step005000_final.pt` | 1.1 GB | `ckpts/warmup_phaseB_step005000_final.pt` | Stage-1 warmup student (same two weight groups), the DMD initialisation |
+| `lfp_lip_sync.pt` | 1.3 GB | `ckpts/lfp_lip_sync.pt` | Lip-sync LFP |
 | `lfp_identity.pt` | 3.4 GB | `ckpts/lfp_identity.pt` | Identity LFP |
 
 Everything else comes from the original projects:
@@ -64,13 +65,44 @@ Notes:
 
 - Training from scratch additionally needs the frozen teacher Wan2.2-S2V-14B in
   `ckpts/Wan2.2-S2V-14B/`; inference does not.
-- Stage-1 warmup starts from a 1.6B ODE initialisation (`ckpts/student_init.pt`), which
-  we have not released. To retrain stage 1, either initialise from the converted Wan2.1
-  backbone or start from the released `warmup_phaseB_step005000_final.pt` and skip
-  straight to stage 2.
+- `ckpts/student_init.pt` (1.6B: causal backbone + additive audio path + LoRA, fp32) is the
+  base every student checkpoint is loaded on top of, so it is required for inference too,
+  not only for retraining stage 1. `inference.py` builds the model from it and then loads
+  `dmd_final.pt` on top.
 - Retraining the Lip LFP from scratch needs its per-frame trunk in
   `ckpts/lfp_backbone.pt`, also not released — the trained `lfp_lip_sync.pt` already
   contains those weights, so this only matters for a from-scratch LFP run.
+
+### Why these weights only run inside this repository
+
+The student is **not** a stock Wan2.1-T2V-1.3B. We graft an audio condition onto the
+causal backbone, so the released checkpoints match the model class defined in this repo
+and nothing else:
+
+| Component | Params | Where it lives | In stock Wan2.1-1.3B? |
+|---|---|---|---|
+| Backbone (causal Wan2.1-1.3B, 30 blocks) | ~1.42B | `ckpts/student_init.pt` | partially — no audio path |
+| Per-frame audio cross-attention adaptor | 413.0M | in the released checkpoints | **no** |
+| LoRA deltas (rank 128, self/cross-attn `q,k,v,o` + `ffn.0,ffn.2`) | 175.0M | in the released checkpoints | **no** |
+
+The adaptor is a cross-attention branch injected after blocks 4, 8, 12, 16, 20, 24 and 28:
+each video frame's tokens attend to that frame's 4 pooled wav2vec2 tokens, and the output
+projection is zero-initialised so the graft is an exact identity at step 0
+(`model/adaptor.py`).
+
+Two consequences:
+
+- `dmd_final.pt` and `warmup_phaseB_step005000_final.pt` hold **only** the `adaptor` and
+  `lora` groups — 588.0M parameters, 1.18 GB in bf16. They are deltas, not a standalone
+  model, and must be loaded on top of `ckpts/student_init.pt` through
+  `model.student.build_student()` / `load_student_checkpoint()`.
+- Pointing a vanilla Wan2.1-1.3B loader (the official Wan repo, Diffusers, ComfyUI, …) at
+  these files will report all 700 tensors as unexpected keys and leave the model untrained,
+  because the module the weights target does not exist. Building the backbone with
+  `build_student()` first and loading the checkpoint second is the only supported path.
+
+The "1.3B" in the name refers to the Wan2.1 backbone; the full student, adaptor and LoRA
+included, is ~2.0B.
 
 ## Inference
 
